@@ -1,0 +1,6 @@
+# For `npm run dev` only. Copy to .dev.vars (which is git-ignored) and fill in.
+# In production these are Worker secrets: `npx wrangler secret put <NAME>`.
+WHOOP_CLIENT_ID=
+WHOOP_CLIENT_SECRET=
+# Your WHOOP user id. Leave empty on first run; the sign-in page will show it.
+ALLOWED_WHOOP_USER_ID=

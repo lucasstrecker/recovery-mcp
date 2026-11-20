@@ -1,0 +1,23 @@
+// Cloudflare Workers config for the WHOOP MCP server.
+// Secrets (WHOOP_CLIENT_ID, WHOOP_CLIENT_SECRET, ALLOWED_WHOOP_USER_ID) are NOT
+// set here: add them with `npx wrangler secret put <NAME>`. See the README.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "recovery-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // nodejs_compat: the MCP handler uses AsyncLocalStorage.
+  // global_fetch_strictly_public: needed to fetch clients' metadata documents safely.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "kv_namespaces": [
+    // Replace with the id that `npx wrangler kv namespace create OAUTH_KV` prints.
+    { "binding": "OAUTH_KV", "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID" }
+  ],
+  "vars": {
+    // Replace with your Worker's URL + /mcp, e.g. https://recovery-mcp.<your-subdomain>.workers.dev/mcp
+    "MCP_RESOURCE": "https://recovery-mcp.REPLACE-ME.workers.dev/mcp"
+  },
+  // Logs keep only what the code writes, and the code never logs tokens or health data.
+  "observability": { "enabled": true }
+}
