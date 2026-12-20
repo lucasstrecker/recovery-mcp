@@ -17,10 +17,9 @@ signs Claude in with OAuth, and adds to Claude as a custom connector. Eight tool
 I wear a WHOOP and I use Claude every day. I wanted to ask "should I train hard today?" and get an
 answer that already knows my last week of sleep and HRV, without exporting a CSV first.
 
-It's also how I keep my hands on the work. My day job is enterprise AI agent architecture: remote
-MCP servers, delegated OAuth, least-privilege tools and what an agent is allowed to see. This repo
-is that same pattern at personal scale, small enough to read in one sitting (about 1,100 lines of
-TypeScript plus tests).
+My day job is enterprise AI agent architecture, which involves remote MCP servers, delegated
+OAuth and limits on what an agent can see. This repo uses the same patterns on a small scale:
+about 1,100 lines of TypeScript plus tests.
 
 ## What Claude can do with it
 
@@ -143,7 +142,7 @@ Code tour: `src/index.ts` wires it together, `src/auth-handler.ts` is the sign-i
   in a short-lived `__Host-` cookie, compared in constant time on the way back.
 - **No health data stored or logged.** Each call fetches, summarizes and returns. Errors log only
   an error name or HTTP status, and tool errors never echo WHOOP's response body.
-- **Bounded by design.** Every tool is annotated read-only, and day ranges cap at 180 so the
+- **Read-only, with limits.** Every tool is annotated read-only, and day ranges cap at 180 so the
   heaviest call stays inside WHOOP's rate limits and a free Worker's subrequest budget.
 
 ### Status
