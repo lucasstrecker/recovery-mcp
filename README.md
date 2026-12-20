@@ -1,15 +1,26 @@
 # recovery-mcp
 
-An unofficial, read-only [MCP](https://modelcontextprotocol.io) server that lets Claude answer
-questions about **your own** WHOOP data (recovery, sleep, strain, workouts, body
-measurements). It runs on Cloudflare Workers and you add it to Claude as a custom connector.
+[![ci](https://github.com/ejochims/recovery-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ejochims/recovery-mcp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **Unofficial.** This is a personal, community project. It is not made, endorsed or
-> supported by WHOOP, Inc. "WHOOP" is a trademark of WHOOP, Inc. and is used here only to
-> say which API the code talks to.
+A remote [MCP](https://modelcontextprotocol.io) server that lets Claude read **my own** WHOOP
+data: recovery, sleep, strain, workouts and body measurements. It runs on Cloudflare Workers,
+signs Claude in with OAuth, and adds to Claude as a custom connector. Eight tools, all read-only.
+
+> **Unofficial.** A personal project, not made, endorsed or supported by WHOOP, Inc. "WHOOP" is
+> a trademark of WHOOP, Inc. and is named here only to say which API the code calls.
 >
-> **Not medical advice.** The tools pass along numbers WHOOP has already computed. Nothing
-> here diagnoses or treats anything.
+> **Not medical advice.** The tools pass along numbers WHOOP has already computed.
+
+## Why I built it
+
+I wear a WHOOP and I use Claude every day. I wanted to ask "should I train hard today?" and get an
+answer that already knows my last week of sleep and HRV, without exporting a CSV first.
+
+It's also how I keep my hands on the work. My day job is enterprise AI agent architecture: remote
+MCP servers, delegated OAuth, least-privilege tools and what an agent is allowed to see. This repo
+is that same pattern at personal scale, small enough to read in one sitting (about 1,100 lines of
+TypeScript plus tests).
 
 ## What Claude can do with it
 
@@ -24,29 +35,87 @@ measurements). It runs on Cloudflare Workers and you add it to Claude as a custo
 | `whoop_body` | Height, weight and the max heart rate WHOOP uses for zones |
 | `whoop_check_connection` | Calls each WHOOP endpoint once and says which ones answer |
 
-Every tool is read-only and marked that way for Claude. Day ranges go up to 180.
+Ask things like "How did I sleep this week?", "Is my HRV trending up?" or "How many runs did I do
+in the last month and what was my average strain?"
 
-Ask things like "How did I sleep this week?", "Is my HRV trending up?" or "How many
-runs did I do in the last month and what was my average strain?"
+<details>
+<summary>What a tool returns (sample from the test fixtures, not real data)</summary>
+
+`whoop_today` turns three WHOOP API calls into one compact answer Claude can reason over:
+
+```json
+{
+  "date": "2026-11-20",
+  "recovery": {
+    "date": "2026-11-20",
+    "cycle_id": 500,
+    "state": "SCORED",
+    "recovery_pct": 72,
+    "band": "green",
+    "hrv_ms": 31.8,
+    "resting_hr": 64,
+    "spo2_pct": 95.7,
+    "skin_temp_c": 33.7,
+    "calibrating": false
+  },
+  "sleep": {
+    "date": "2026-11-20",
+    "id": "s1",
+    "nap": false,
+    "state": "SCORED",
+    "start": "2026-11-19T06:25:00.000Z",
+    "end": "2026-11-20T14:20:00.000Z",
+    "asleep_hours": 8.02,
+    "in_bed_hours": 8.41,
+    "needed_hours": 7.76,
+    "light_hours": 4.14,
+    "deep_hours": 1.84,
+    "rem_hours": 1.63,
+    "awake_hours": 0.39,
+    "cycles": 3,
+    "disturbances": 12,
+    "performance_pct": 98,
+    "consistency_pct": 90,
+    "efficiency_pct": 92,
+    "respiratory_rate": 16.1
+  },
+  "strain_so_far": {
+    "date": "2026-11-20",
+    "id": 500,
+    "state": "SCORED",
+    "in_progress": true,
+    "strain": 6.1,
+    "calories": 1981,
+    "avg_hr": 68,
+    "max_hr": 141,
+    "steps": 8234
+  }
+}
+```
+
+</details>
 
 ## How it works
 
+```mermaid
+sequenceDiagram
+    participant C as Claude
+    participant W as recovery-mcp (Cloudflare Worker)
+    participant K as Workers KV
+    participant H as WHOOP API
+    C->>W: Connect (OAuth 2.1, dynamic client registration)
+    W->>C: Consent page
+    W->>H: Redirect to WHOOP sign-in
+    H->>W: Code at /callback
+    W->>H: Swap code for WHOOP tokens
+    W->>W: Owner check: WHOOP user id must equal ALLOWED_WHOOP_USER_ID
+    W->>K: Store WHOOP tokens inside the encrypted grant
+    W->>C: Claude's own token (WHOOP tokens never leave the Worker)
+    C->>W: Tool call on /mcp with Bearer token
+    W->>H: Read-only fetch
+    H->>W: Records
+    W->>C: Summarized numbers, nothing stored
 ```
-Claude ──OAuth──▶ this Worker ──OAuth──▶ WHOOP
-       ◀─ tools ─┘             ◀─ data ─┘
-```
-
-- The Worker is **its own OAuth server**. Claude has to sign in before it can call `/mcp`;
-  there is no open URL. This uses Cloudflare's
-  [`workers-oauth-provider`](https://github.com/cloudflare/workers-oauth-provider).
-- Signing in sends you to WHOOP. After WHOOP approves, the Worker checks that the WHOOP
-  account is **yours** (`ALLOWED_WHOOP_USER_ID`) and refuses anyone else. If that secret
-  isn't set, nobody gets in.
-- Your WHOOP tokens are stored only inside the encrypted grant that the OAuth library keeps
-  in Workers KV. When Claude refreshes its token, the Worker refreshes the WHOOP token
-  too (WHOOP rotates refresh tokens on every use).
-- No health data is stored or logged. Each tool call fetches from WHOOP, summarizes and
-  returns. Errors log only an error name or HTTP status.
 
 | Path | What it is |
 | --- | --- |
@@ -58,6 +127,31 @@ Code tour: `src/index.ts` wires it together, `src/auth-handler.ts` is the sign-i
 `src/whoop.ts` is the WHOOP API client, `src/tools.ts` defines the tools and
 `src/summaries.ts` turns raw records into readable numbers.
 
+### Design decisions
+
+- **The Worker is its own OAuth server.** There is no open URL: Claude has to sign in before it can
+  call `/mcp`. Built on Cloudflare's
+  [`workers-oauth-provider`](https://github.com/cloudflare/workers-oauth-provider).
+- **Owner gate that fails closed.** After WHOOP approves, the Worker checks the WHOOP user id
+  against `ALLOWED_WHOOP_USER_ID`. If that secret isn't set, nobody gets in; the first sign-in
+  shows you your id so you can set it.
+- **WHOOP tokens stay server-side.** They live only in the encrypted grant in Workers KV. Claude
+  gets its own token, which expires five minutes before the WHOOP token behind it. When Claude
+  refreshes, the Worker refreshes WHOOP too and stores the rotated refresh token.
+- **WHOOP's 8-character `state`.** WHOOP expects an 8-character state; the OAuth library uses a
+  43-character handle. The Worker sends WHOOP a fresh 8-character code and keeps the long handle
+  in a short-lived `__Host-` cookie, compared in constant time on the way back.
+- **No health data stored or logged.** Each call fetches, summarizes and returns. Errors log only
+  an error name or HTTP status, and tool errors never echo WHOOP's response body.
+- **Bounded by design.** Every tool is annotated read-only, and day ranges cap at 180 so the
+  heaviest call stays inside WHOOP's rate limits and a free Worker's subrequest budget.
+
+### Status
+
+The code, tests and CI are done. It has not yet been run against the live WHOOP API; see
+[Not yet verified against the live API](#not-yet-verified-against-the-live-api) for the parts most
+likely to need a small fix.
+
 ## Setup
 
 You need Node 20+, a free Cloudflare account, and a WHOOP membership.
@@ -65,7 +159,7 @@ You need Node 20+, a free Cloudflare account, and a WHOOP membership.
 ### 1. Install
 
 ```bash
-git clone <this repo> recovery-mcp && cd recovery-mcp
+git clone https://github.com/ejochims/recovery-mcp && cd recovery-mcp
 npm install
 npx wrangler login
 ```
@@ -154,6 +248,10 @@ cp .dev.vars.example .dev.vars   # git-ignored; fill in for local runs
 npm run dev                      # local Worker on http://localhost:8787
 npm run check                    # typecheck and unit tests
 ```
+
+The 39 unit tests run against recorded WHOOP response shapes: the sign-in state handling, the owner
+check, the API client's paging and retry on 429, the summaries, and every tool. CI runs the same
+`npm run check` on each push and pull request.
 
 For a local run, set `MCP_RESOURCE` to `http://localhost:8787/mcp` and add
 `http://localhost:8787/callback` as a second redirect URI in your WHOOP app.

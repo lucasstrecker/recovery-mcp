@@ -4,6 +4,13 @@
   "private": true,
   "description": "Unofficial, read-only MCP server for your own WHOOP data, hosted on Cloudflare Workers.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ejochims/recovery-mcp.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
