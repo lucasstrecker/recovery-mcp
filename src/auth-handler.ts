@@ -127,8 +127,9 @@ export const authHandler: ExportedHandler<Env> = {
         return page("Couldn't connect", `<p>${escape(message)}</p><p>Start again from Claude.</p>`, 400);
       }
       // Log only the kind of failure, never tokens or health data.
-      console.error("auth handler error:", error instanceof Error ? error.name : "unknown");
-      return page("Something went wrong", "<p>Try connecting again from Claude.</p>", 500);
+      const detail = error instanceof Error && "status" in error ? error.message : error instanceof Error ? error.name : "unknown";
+console.error("auth handler error:", detail);
+return page("Something went wrong", `<p>Try connecting again from Claude.</p><p>${escape(detail)}</p>`, 500);
     }
   },
 };
