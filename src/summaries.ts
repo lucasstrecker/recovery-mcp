@@ -107,7 +107,7 @@ export function summarizeSleep(sl: Sleep) {
 export function summarizeCycle(c: Cycle) {
   const s = scored(c);
   const out: Record<string, unknown> = {
-    date: localDate(c.start, c.timezone_offset),
+    date: llocalDate(new Date(Date.parse(c.start) + 6 * 3_600_000).toISOString(), c.timezone_offset)et),
     id: c.id,
     state: c.score_state,
     in_progress: !c.end, // no end time = the cycle you're in right now
@@ -158,7 +158,7 @@ export function summarizeWorkout(w: Workout) {
 
 /** Map cycle id -> local date, so recoveries (which carry no timezone) get a date. */
 export function cycleDates(cycles: Cycle[]): Map<number, string | null> {
-  return new Map(cycles.map((c) => [c.id, localDate(c.start, c.timezone_offset)]));
+  return new Map(cycles.map((c) => [c.id, localDate(new Date(Date.parse(c.start) + 6 * 3_600_000).toISOString(), c.timezone_offset))]));
 }
 
 // --- trends ----------------------------------------------------------------
