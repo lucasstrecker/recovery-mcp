@@ -249,7 +249,7 @@ export function dateRange(days: number, now = new Date()): { start: string; end:
 export class WhoopClient {
   constructor(
     private accessToken: string,
-    private fetchFn: Fetch = fetch,
+    private fetchFn: Fetch = (input, init) => fetch(input, init),
     private sleep: Sleeper = realSleep,
   ) {}
 
