@@ -297,7 +297,7 @@ export class WhoopClient {
   profile = () => this.get<Profile>(PATHS.profile);
   body = () => this.get<BodyMeasurement>(PATHS.body);
   cycles = (days: number) => this.collect<Cycle>(PATHS.cycles, days);
-  recoveries = (days: number) => this.collect<Recovery>(PATHS.recoveries, days);
+  recoveries = async (days: number) => (await this.collect<Recovery>(PATHS.recoveries, days)).sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
   sleeps = (days: number) => this.collect<Sleep>(PATHS.sleeps, days);
   workouts = (days: number) => this.collect<Workout>(PATHS.workouts, days);
   recoveryForCycle = (id: number) => this.get<Recovery>(PATHS.recoveryForCycle(id));
