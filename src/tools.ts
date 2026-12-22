@@ -51,7 +51,7 @@ export function registerWhoopTools(server: McpServer, getClient: () => WhoopClie
       const client = getClient();
       const cycle = await client.latestCycle();
       if (!cycle) return { message: "No WHOOP cycles found yet." };
-      const date = S.localDate(cycle.start, cycle.timezone_offset);
+      const date = S.summarizeCycle(cycle).date as string | null;
       const [recovery, sleep] = await Promise.all([
         client.recoveryForCycle(cycle.id),
         client.sleepForCycle(cycle.id),
