@@ -12,7 +12,7 @@
   "workers_dev": true,
   "kv_namespaces": [
     // Replace with the id that `npx wrangler kv namespace create OAUTH_KV` prints.
-    { "binding": "OAUTH_KV", "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID" }
+    { "binding": "OAUTH_KV", "id": "58341dabeaed483084977f2d8d8f45ea" }
   ],
   "vars": {
     // Replace with your Worker's URL + /mcp, e.g. https://recovery-mcp.<your-subdomain>.workers.dev/mcp
