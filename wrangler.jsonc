@@ -16,7 +16,7 @@
   ],
   "vars": {
     // Replace with your Worker's URL + /mcp, e.g. https://recovery-mcp.<your-subdomain>.workers.dev/mcp
-    "MCP_RESOURCE": "https://recovery-mcp.REPLACE-ME.workers.dev/mcp"
+    "MCP_RESOURCE": "https://recovery-mcp.lucas-gomes-892.workers.dev/mcp"
   },
   // Logs keep only what the code writes, and the code never logs tokens or health data.
   "observability": { "enabled": true }
